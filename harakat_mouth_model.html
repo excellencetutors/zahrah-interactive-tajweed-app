@@ -1,0 +1,1596 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zahrah Interactive Online Classroom — 3D Anatomical Tajweed Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Plus Jakarta Sans', 'sans-serif'],
+            arabic: ['Amiri', 'serif'],
+          },
+          colors: {
+            brand: {
+              400: '#34d399',
+              500: '#10b981',
+              600: '#059669',
+              900: '#064e3b',
+              950: '#022c22',
+            },
+            gold: {
+              400: '#fbbf24',
+              500: '#f59e0b',
+              600: '#d97706',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #050811;
+    }
+    #webgl-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      touch-action: none;
+    }
+    .glass-panel {
+      background: rgba(10, 15, 28, 0.78);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(51, 65, 85, 0.55);
+    }
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.4);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(71, 85, 105, 0.7);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #10b981;
+    }
+  </style>
+  <!-- Import Map for Three.js v0.170.0 -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body class="text-slate-100 font-sans select-none">
+
+  <!-- 3D WebGL Fullscreen Viewport -->
+  <div id="webgl-container"></div>
+
+  <!-- Top Studio Header Bar -->
+  <header class="fixed top-0 left-0 right-0 z-20 px-4 py-3 flex items-center justify-between pointer-events-none">
+    <div class="glass-panel rounded-2xl px-4 py-2.5 flex items-center space-x-3 pointer-events-auto shadow-2xl">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center text-slate-950 font-arabic font-bold text-2xl shadow-lg shadow-emerald-950/60">
+        ز
+      </div>
+      <div>
+        <div class="flex items-center space-x-2">
+          <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white">Zahrah 3D Tajweed Studio</h1>
+          <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-950 text-emerald-400 border border-emerald-700/60">
+            WEBGL 3D ANATOMY
+          </span>
+        </div>
+        <p class="text-[11px] text-slate-400">Interactive Sagittal Vocal Tract &amp; Makharij Articulation</p>
+      </div>
+    </div>
+
+    <!-- Camera Presets & Drawer Toggle -->
+    <div class="flex items-center space-x-2 pointer-events-auto">
+      <div class="glass-panel rounded-2xl p-1.5 hidden md:flex items-center space-x-1 shadow-xl" id="camera-presets">
+        <button data-cam="cutaway" class="cam-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 text-white shadow transition">
+          3D Cutaway
+        </button>
+        <button data-cam="sagittal" class="cam-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800/80 transition">
+          Side Profile
+        </button>
+        <button data-cam="front" class="cam-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800/80 transition">
+          Front Lips
+        </button>
+        <button data-cam="throat" class="cam-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800/80 transition">
+          Throat &amp; Root
+        </button>
+      </div>
+
+      <button id="toggle-cutaway-shell" class="glass-panel rounded-xl px-3 py-2 text-xs font-semibold text-slate-200 hover:border-emerald-500/60 transition shadow-xl" title="Toggle Outer Face Shell Opacity">
+        Shell: <span id="shell-status" class="text-emerald-400">X-Ray</span>
+      </button>
+
+      <button id="toggle-panels-btn" class="glass-panel rounded-xl px-3 py-2 text-xs font-semibold text-amber-300 hover:border-amber-400/60 transition shadow-xl">
+        <span id="panels-toggle-label">Hide UI</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Mobile Camera Preset Strip -->
+  <div id="mobile-cam-bar" class="fixed top-20 left-4 right-4 z-20 flex md:hidden justify-center pointer-events-none">
+    <div class="glass-panel rounded-xl p-1 flex items-center space-x-1 pointer-events-auto shadow-lg">
+      <button data-cam="cutaway" class="cam-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-600 text-white">3D Cutaway</button>
+      <button data-cam="sagittal" class="cam-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-300">Sagittal</button>
+      <button data-cam="front" class="cam-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-300">Lips</button>
+      <button data-cam="throat" class="cam-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-300">Throat</button>
+    </div>
+  </div>
+
+  <!-- Left Drawer: 5 Makharij Zones & Arabic Letters -->
+  <aside id="left-drawer" class="fixed top-20 left-4 bottom-28 w-72 sm:w-80 z-20 flex flex-col pointer-events-none transition-all duration-300">
+    <div class="glass-panel rounded-2xl p-3.5 flex flex-col h-full pointer-events-auto shadow-2xl">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Select Letter (Makhraj)</span>
+        <span id="zone-count-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-emerald-400">17 Letters</span>
+      </div>
+
+      <!-- Zone Filter Tabs -->
+      <div class="flex flex-wrap gap-1 mb-2.5 pb-2 border-b border-slate-800/80" id="zone-tabs">
+        <button data-zone="ALL" class="zone-tab px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-600 text-white shadow">All</button>
+        <button data-zone="Al-Halq" class="zone-tab px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-800/80 text-slate-300 hover:bg-slate-700">Throat</button>
+        <button data-zone="Al-Lisan" class="zone-tab px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-800/80 text-slate-300 hover:bg-slate-700">Tongue</button>
+        <button data-zone="Ash-Shafatayan" class="zone-tab px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-800/80 text-slate-300 hover:bg-slate-700">Lips</button>
+        <button data-zone="Al-Khayshum" class="zone-tab px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-800/80 text-slate-300 hover:bg-slate-700">Nasal</button>
+      </div>
+
+      <!-- Scrollable Letter Cards -->
+      <div id="letter-list" class="grid grid-cols-3 gap-2 overflow-y-auto pr-1 flex-1 content-start">
+        <!-- Populated via JS -->
+      </div>
+    </div>
+  </aside>
+
+  <!-- Right Drawer: Anatomical Guide & Tajweed Breakdown -->
+  <aside id="right-drawer" class="fixed top-20 right-4 bottom-28 w-72 sm:w-80 z-20 hidden lg:flex flex-col pointer-events-none transition-all duration-300">
+    <div class="glass-panel rounded-2xl p-4 flex flex-col justify-between h-full pointer-events-auto shadow-2xl overflow-y-auto">
+      <div class="space-y-3">
+        <!-- Active Letter Hero -->
+        <div class="flex items-center justify-between bg-slate-950/80 rounded-xl p-3 border border-slate-800">
+          <div>
+            <span id="info-zone" class="text-[10px] font-bold uppercase tracking-wider text-emerald-400 block">Al-Lisan (Tongue Root)</span>
+            <h2 id="info-name" class="text-lg font-extrabold text-white">Qaaf (ق)</h2>
+            <p id="info-sifat" class="text-[11px] text-amber-400 font-medium mt-0.5">Isti'la (Heavy) • Shiddah • Qalqalah</p>
+          </div>
+          <div id="info-arabic" class="font-arabic text-5xl font-bold text-amber-400 drop-shadow-[0_0_12px_rgba(251,191,36,0.35)]">
+            ق
+          </div>
+        </div>
+
+        <!-- Anatomical Legend -->
+        <div class="grid grid-cols-2 gap-1.5 text-[10px] font-semibold bg-slate-950/60 p-2 rounded-xl border border-slate-800/80">
+          <div class="flex items-center space-x-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span><span class="text-slate-300">Makhraj Contact</span></div>
+          <div class="flex items-center space-x-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span><span class="text-slate-300">Oral Airflow</span></div>
+          <div class="flex items-center space-x-1.5"><span class="w-2.5 h-2.5 rounded-full bg-cyan-400 inline-block"></span><span class="text-slate-300">Nasal Ghunnah</span></div>
+          <div class="flex items-center space-x-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-400 inline-block"></span><span class="text-slate-300">Tongue / Velum</span></div>
+        </div>
+
+        <!-- Step-by-Step Anatomical Mechanics -->
+        <div class="space-y-2">
+          <div class="bg-slate-950/70 rounded-xl p-2.5 border border-slate-800/80">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-400 block">1. Tongue &amp; Palate Position</span>
+            <p id="info-tongue" class="text-xs text-slate-200 mt-1 leading-relaxed">
+              The back root of the tongue rises firmly to press against the soft palate (velum).
+            </p>
+          </div>
+
+          <div class="bg-slate-950/70 rounded-xl p-2.5 border border-slate-800/80">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-rose-400 block">2. Lips &amp; Jaw Posture</span>
+            <p id="info-lips" class="text-xs text-slate-200 mt-1 leading-relaxed">
+              Jaw drops moderately; lips remain neutral and relaxed without rounding.
+            </p>
+          </div>
+
+          <div class="bg-slate-950/70 rounded-xl p-2.5 border border-slate-800/80">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-cyan-400 block">3. Velum &amp; Airflow</span>
+            <p id="info-airflow" class="text-xs text-slate-200 mt-1 leading-relaxed">
+              Velum elevates to close the nasal cavity; air pressure builds behind the tongue root and releases with Qalqalah bounce.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Teacher Coaching Tip -->
+      <div class="mt-3 bg-gradient-to-br from-emerald-950/90 to-slate-950 rounded-xl p-3 border border-emerald-700/40">
+        <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400 block">Classroom Coaching Tip</span>
+        <p id="info-tip" class="text-xs text-emerald-100 mt-1 leading-relaxed">
+          Do not let the tongue tip lift—keep the front of the tongue low while the root clicks cleanly against the soft palate.
+        </p>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Bottom Timeline & Playback Control Bar -->
+  <footer id="bottom-controls" class="fixed bottom-4 left-4 right-4 z-20 flex justify-center pointer-events-none transition-all duration-300">
+    <div class="glass-panel rounded-2xl px-4 py-3 w-full max-w-4xl pointer-events-auto shadow-2xl flex flex-col sm:flex-row items-center justify-between gap-3">
+      
+      <!-- Play / Audio / Loop -->
+      <div class="flex items-center space-x-2">
+        <button id="play-btn" class="w-10 h-10 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white flex items-center justify-center shadow-lg shadow-emerald-950 transition" title="Play / Pause Articulation">
+          <svg id="play-icon" class="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+        </button>
+
+        <button id="sound-btn" class="w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 flex items-center justify-center transition" title="Play Synthesized Phonetic Sound">
+          <svg class="w-5 h-5 stroke-current fill-none" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+          </svg>
+        </button>
+
+        <button id="loop-btn" class="px-3 py-2 rounded-xl bg-emerald-950/90 text-emerald-400 border border-emerald-600/60 text-xs font-bold transition">
+          Loop: ON
+        </button>
+      </div>
+
+      <!-- 4-Phase Articulation Scrubber -->
+      <div class="flex items-center space-x-1 bg-slate-950/80 p-1 rounded-xl border border-slate-800">
+        <button data-phase="0" class="phase-step px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-slate-400 hover:text-white transition">1. Rest</button>
+        <button data-phase="1" class="phase-step px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-slate-400 hover:text-white transition">2. Prep</button>
+        <button data-phase="2" class="phase-step px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-600 text-white shadow transition">3. Contact</button>
+        <button data-phase="3" class="phase-step px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-slate-400 hover:text-white transition">4. Release</button>
+      </div>
+
+      <!-- Speed Selector -->
+      <div class="flex items-center space-x-1 bg-slate-950/80 p-1 rounded-xl border border-slate-800">
+        <span class="text-[10px] font-bold text-slate-500 px-1.5">Speed</span>
+        <button data-speed="0.25" class="speed-btn px-2 py-1 rounded-lg text-[11px] font-bold text-slate-400 hover:text-white transition">0.25x</button>
+        <button data-speed="0.5" class="speed-btn px-2 py-1 rounded-lg text-[11px] font-bold text-slate-400 hover:text-white transition">0.5x</button>
+        <button data-speed="1.0" class="speed-btn px-2 py-1 rounded-lg text-[11px] font-bold bg-amber-500 text-slate-950 shadow transition">1.0x</button>
+      </div>
+
+    </div>
+  </footer>
+
+  <!-- Main 3D WebGL & Phonetic Engine Script -->
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // =========================================================================
+    // 1. ANATOMICAL TAJWEED LETTER DATABASE (3D KINEMATICS & ACOUSTICS)
+    // =========================================================================
+    const LETTERS_DATA = [
+      {
+        id: 'qaf',
+        arabic: 'ق',
+        name: 'Qaaf',
+        zone: 'Al-Lisan',
+        subZone: 'Tongue Root • Soft Palate',
+        sifat: "Isti'la (Heavy) • Shiddah • Qalqalah",
+        // Tongue spline control points in sagittal XY space (x: back->front, y: down->up)
+        tongue: { rootY: 0.62, backY: 0.78, midY: 0.05, bladeY: -0.32, tipY: -0.42, tipX: 1.55, widthScale: 1.05 },
+        jawOpen: 0.24,
+        lipRound: 0.0,
+        lipClose: 0.0,
+        lipSpread: 0.0,
+        velumOpen: 0.0, // 0 = closed nasal passage, 1 = open nasal passage
+        airflowType: 'oral_burst',
+        makhrajPos: [-0.45, 0.88, 0.0],
+        tongueDesc: 'The back root of the tongue rises firmly to press against the soft palate (velum).',
+        lipsDesc: 'Jaw drops moderately; lips remain neutral and relaxed without rounding.',
+        airflowDesc: 'Velum seals the nasal passage; airflow builds pressure behind the tongue root and releases with a crisp Qalqalah bounce.',
+        tip: 'Keep the front tip of your tongue resting low behind the bottom teeth so only the back root strikes the soft palate.',
+        audio: { freq: 145, f1: 580, f2: 1050, noise: 0.15, qalqalah: true, nasal: false }
+      },
+      {
+        id: 'kaf',
+        arabic: 'ك',
+        name: 'Kaaf',
+        zone: 'Al-Lisan',
+        subZone: 'Tongue Back • Hard/Soft Palate',
+        sifat: 'Istifal (Light) • Shiddah • Hams',
+        tongue: { rootY: 0.22, backY: 0.76, midY: 0.35, bladeY: -0.22, tipY: -0.38, tipX: 1.62, widthScale: 0.96 },
+        jawOpen: 0.22,
+        lipRound: 0.0,
+        lipClose: 0.0,
+        lipSpread: 0.25,
+        velumOpen: 0.0,
+        airflowType: 'oral_hams',
+        makhrajPos: [0.05, 0.94, 0.0],
+        tongueDesc: 'The back of the tongue elevates slightly further forward than Qaaf, touching the junction of the hard and soft palate.',
+        lipsDesc: 'Lips part cleanly with a subtle light posture (Tarqeeq).',
+        airflowDesc: 'Airflow is blocked momentarily and then released with a soft breathy whisper (Hams).',
+        tip: 'Keep the tongue root lower than Qaaf so Kaaf sounds bright and light rather than heavy.',
+        audio: { freq: 185, f1: 480, f2: 1750, noise: 0.45, qalqalah: false, nasal: false }
+      },
+      {
+        id: 'jeem',
+        arabic: 'ج',
+        name: 'Jeem',
+        zone: 'Al-Lisan',
+        subZone: 'Center Tongue • Hard Palate',
+        sifat: 'Jahr • Shiddah • Qalqalah',
+        tongue: { rootY: -0.1, backY: 0.28, midY: 0.85, bladeY: 0.35, tipY: -0.22, tipX: 1.68, widthScale: 1.0 },
+        jawOpen: 0.18,
+        lipRound: 0.0,
+        lipClose: 0.0,
+        lipSpread: 0.15,
+        velumOpen: 0.0,
+        airflowType: 'oral_burst',
+        makhrajPos: [0.72, 0.98, 0.0],
+        tongueDesc: 'The middle body (dorsum) of the tongue rises tightly to seal against the center of the hard palate.',
+        lipsDesc: 'Lips remain relaxed and unrounded; teeth slightly parted.',
+        airflowDesc: 'Sound is completely imprisoned at the center palate without air leakage, releasing with Qalqalah when Saakin.',
+        tip: 'Press the middle of the tongue firmly against the roof so no "sh" air leaks out.',
+        audio: { freq: 175, f1: 350, f2: 2100, noise: 0.1, qalqalah: true, nasal: false }
+      },
+      {
+        id: 'daad',
+        arabic: 'ض',
+        name: 'Daad',
+        zone: 'Al-Lisan',
+        subZone: 'Tongue Sides • Upper Molars',
+        sifat: "Isti'la (Heavy) • Itbaq • Istitalah",
+        tongue: { rootY: 0.65, backY: 0.68, midY: 0.72, bladeY: 0.65, tipY: 0.42, tipX: 1.82, widthScale: 1.28 },
+        jawOpen: 0.16,
+        lipRound: 0.05,
+        lipClose: 0.0,
+        lipSpread: 0.0,
+        velumOpen: 0.0,
+        airflowType: 'oral_continuous',
+        makhrajPos: [0.95, 0.72, 0.42],
+        tongueDesc: 'One or both lateral edges of the tongue press against the upper molars while the tongue glides slightly forward (Istitalah).',
+        lipsDesc: 'Lips remain neutral—never round the lips to fake heaviness.',
+        airflowDesc: 'Heavy, deep resonance fills the vaulted oral cavity as the tongue root elevates for Itbaq.',
+        tip: 'Do not bounce Daad like a Qalqalah letter; let the sound stretch smoothly along the upper molars.',
+        audio: { freq: 135, f1: 520, f2: 920, noise: 0.2, qalqalah: false, nasal: false }
+      },
+      {
+        id: 'laam',
+        arabic: 'ل',
+        name: 'Laam',
+        zone: 'Al-Lisan',
+        subZone: 'Tongue Edge/Tip • Upper Gum Ridge',
+        sifat: 'Jahr • Tawasut (Bayniyyah) • Inhiraf',
+        tongue: { rootY: -0.15, backY: 0.05, midY: 0.25, bladeY: 0.58, tipY: 0.72, tipX: 1.88, widthScale: 0.92 },
+        jawOpen: 0.2,
+        lipRound: 0.0,
+        lipClose: 0.0,
+        lipSpread: 0.1,
+        velumOpen: 0.0,
+        airflowType: 'oral_continuous',
+        makhrajPos: [1.75, 0.82, 0.0],
+        tongueDesc: 'The front edges and tip of the tongue curve upward to touch the upper alveolar gum ridge.',
+        lipsDesc: 'Lips stay relaxed and slightly parted.',
+        airflowDesc: 'Sound deflects (Inhiraf) smoothly around both sides of the tongue tip.',
+        tip: 'Keep the tongue light and thin for regular Laam; only elevate the tongue root in the Majestic Name Allah after Fathah/Dammah.',
+        audio: { freq: 170, f1: 380, f2: 1650, noise: 0.05, qalqalah: false, nasal: false }
+      },
+      {
+        id: 'raa',
+        arabic: 'ر',
+        name: 'Raa',
+        zone: 'Al-Lisan',
+        subZone: 'Tongue Tip Ridge • Upper Gums',
+        sifat: 'Jahr • Tawasut • Takrir (Controlled)',
+        tongue: { rootY: 0.35, backY: 0.32, midY: 0.18, bladeY: 0.45, tipY: 0.68, tipX: 1.82, widthScale: 0.94 },
+        jawOpen: 0.18,
+        lipRound: 0.0,
+        lipClose: 0.0,
+        lipSpread: 0.0,
+        velumOpen: 0.0,
+        airflowType: 'oral_continuous',
+        makhrajPos: [1.68, 0.8, 0.0],
+        tongueDesc: 'The tip of the tongue (including a small portion of its upper back) taps the upper gum ridge just behind Laam.',
+        lipsDesc: 'Lips stay open and neutral without pursing.',
+        airflowDesc: 'A tiny central gap at the tongue tip prevents excessive trilling while allowing smooth resonance.',
+        tip: 'Avoid rolling the Raa multiple times; aim for a single clean tap against the gum ridge.',
+        audio: { freq: 160, f1: 450, f2: 1350, noise: 0.12, qalqalah: false, nasal: false }
+      },
+      {
+        id: 'taa',
+        arabic: 'ت',
+        name: 'Taa (Light)',
+        zone: 'Al-Lisan',
+        subZone: 'Tongue Tip • Upper Incisor Roots',
+        sifat: 'Istifal (Light) • Shiddah • Hams',
+        tongue: { rootY: -0.22, backY: -0.05, midY: 0.12, bladeY: 0.42, tipY: 0.56, tipX: 2.02, widthScale: 0.92 },
+        jawOpen: 0.16,
+        lipRound: 0.0,
+        lipClose: 0.0,
+        lipSpread: 0.2,
+        velumOpen: 0.0,
+        airflowType: 'oral_hams',
+        makhrajPos: [1.96, 0.64, 0.0],
+        tongueDesc: 'The tip of the tongue touches the gumline roots of the upper front incisors while the back of the tongue remains completely flat.',
+        lipsDesc: 'Lips are relaxed and slightly spread.',
+        airflowDesc: 'Sound stops cleanly at the front teeth and releases with a light whisper of breath (Hams).',
+        tip: 'Compare Taa (ت) with Tah (ط) below—notice how flat the back tongue stays here!',
+        audio: { freq: 195, f1: 360, f2: 1950, noise: 0.5, qalqalah: false, nasal: false }
+      },
+      {
+        id: 'tah_heavy',
+        arabic: 'ط',
+        name: 'Tah (Heavy)',
+        zone: 'Al-Lisan',
+        subZone: 'Tongue Tip + Elevated Root (Itbaq)',
+        sifat: "Isti'la • Itbaq • Shiddah • Qalqalah",
+        tongue: { rootY: 0.64, backY: 0.66, midY: 0.58, bladeY: 0.55, tipY: 0.58, tipX: 2.0, widthScale: 1.15 },
+        jawOpen: 0.18,
+        lipRound: 0.0,
+        lipClose: 0.0,
+        lipSpread: 0.0,
+        velumOpen: 0.0,
+        airflowType: 'oral_burst',
+        makhrajPos: [1.95, 0.66, 0.0],
+        tongueDesc: 'The tongue tip touches the exact same upper incisor roots as Taa, while the back and middle tongue arch high toward the palate (Itbaq).',
+        lipsDesc: 'Lips remain unrounded; full heaviness comes entirely from the elevated tongue body.',
+        airflowDesc: 'High oral pressure releases with a powerful, resonant Qalqalah bounce without any breathy Hams.',
+        tip: 'Both tip AND back of the tongue work together—this is the strongest letter in Arabic!',
+        audio: { freq: 130, f1: 560, f2: 880, noise: 0.08, qalqalah: true, nasal: false }
+      },
+      {
+        id: 'saad',
+        arabic: 'ص',
+        name: 'Saad',
+        zone: 'Al-Lisan',
+        subZone: 'Tongue Tip • Lower Incisors + Itbaq',
+        sifat: "Isti'la • Itbaq • Safir (Whistle) • Rakhawah",
+        tongue: { rootY: 0.62, backY: 0.64, midY: 0.45, bladeY: 0.05, tipY: -0.18, tipX: 2.04, widthScale: 1.12 },
+        jawOpen: 0.1,
+        lipRound: 0.0,
+        lipClose: 0.0,
+        lipSpread: 0.05,
+        velumOpen: 0.0,
+        airflowType: 'oral_safir',
+        makhrajPos: [2.04, 0.15, 0.0],
+        tongueDesc: 'The tongue tip hovers just behind the inner plates of the lower front teeth while the back tongue elevates high toward the soft palate.',
+        lipsDesc: 'Upper and lower teeth come close together; lips stay relaxed without puckering.',
+        airflowDesc: 'A focused, heavy whistling stream (Safir) passes cleanly between the front incisors.',
+        tip: 'Never round your lips when saying Saad—create the deep heavy sound inside your mouth.',
+        audio: { freq: 150, f1: 420, f2: 1100, noise: 0.85, qalqalah: false, nasal: false }
+      },
+      {
+        id: 'thaa',
+        arabic: 'ث',
+        name: 'Thaa',
+        zone: 'Al-Lisan',
+        subZone: 'Interdental • Tip of Upper Incisors',
+        sifat: 'Istifal (Light) • Hams • Rakhawah',
+        tongue: { rootY: -0.2, backY: -0.05, midY: 0.05, bladeY: 0.15, tipY: 0.24, tipX: 2.24, widthScale: 0.94 },
+        jawOpen: 0.14,
+        lipRound: 0.0,
+        lipClose: 0.0,
+        lipSpread: 0.15,
+        velumOpen: 0.0,
+        airflowType: 'oral_hams',
+        makhrajPos: [2.22, 0.34, 0.0],
+        tongueDesc: 'The very tip of the tongue gently protrudes to touch the bottom biting edge of the upper front incisors.',
+        lipsDesc: 'Lips part slightly so the edge of the tongue tip is visible.',
+        airflowDesc: 'Soft, continuous breath flows gently between the tongue tip and upper teeth.',
+        tip: 'Make sure the tongue tip actually touches the edge of the top teeth so it does not turn into a Seen (س).',
+        audio: { freq: 190, f1: 390, f2: 1850, noise: 0.65, qalqalah: false, nasal: false }
+      },
+      {
+        id: 'hamzah',
+        arabic: 'أ',
+        name: 'Hamzah',
+        zone: 'Al-Halq',
+        subZone: 'Aqsa al-Halq • Lowest Throat',
+        sifat: 'Jahr • Shiddah • Istifal',
+        tongue: { rootY: -0.25, backY: -0.1, midY: -0.05, bladeY: -0.18, tipY: -0.32, tipX: 1.75, widthScale: 0.95 },
+        jawOpen: 0.28,
+        lipRound: 0.0,
+        lipClose: 0.0,
+        lipSpread: 0.05,
+        velumOpen: 0.0,
+        airflowType: 'throat_stop',
+        makhrajPos: [-1.15, -1.35, 0.0],
+        tongueDesc: 'The tongue rests neutrally on the floor of the mouth.',
+        lipsDesc: 'Mouth opens cleanly according to the vowel (Fathah shown here).',
+        airflowDesc: 'The vocal cords at the lowest throat (glottis) close together cleanly and release.',
+        tip: 'Keep the vocal cord closure crisp and light without harsh throat straining.',
+        audio: { freq: 165, f1: 680, f2: 1250, noise: 0.05, qalqalah: false, nasal: false }
+      },
+      {
+        id: 'ayn',
+        arabic: 'ع',
+        name: 'Ayn',
+        zone: 'Al-Halq',
+        subZone: 'Wast al-Halq • Middle Throat',
+        sifat: 'Jahr • Tawasut (Bayniyyah) • Istifal',
+        tongue: { rootY: -0.45, backY: -0.12, midY: -0.08, bladeY: -0.2, tipY: -0.34, tipX: 1.72, widthScale: 0.95 },
+        jawOpen: 0.26,
+        lipRound: 0.0,
+        lipClose: 0.0,
+        lipSpread: 0.0,
+        velumOpen: 0.0,
+        airflowType: 'throat_flow',
+        makhrajPos: [-1.05, -0.55, 0.0],
+        tongueDesc: 'The root of the tongue and epiglottis draw slightly backward into the middle pharynx.',
+        lipsDesc: 'Jaw and lips open naturally without tension.',
+        airflowDesc: 'Sound flows smoothly with moderate pharyngeal constriction (Tawasut).',
+        tip: 'Engage the middle throat gently—do not cut off the sound completely like a Hamzah.',
+        audio: { freq: 140, f1: 640, f2: 1180, noise: 0.1, qalqalah: false, nasal: false }
+      },
+      {
+        id: 'ghayn',
+        arabic: 'غ',
+        name: 'Ghayn',
+        zone: 'Al-Halq',
+        subZone: 'Adna al-Halq • Upper Throat',
+        sifat: "Isti'la (Heavy) • Jahr • Rakhawah",
+        tongue: { rootY: 0.42, backY: 0.35, midY: -0.02, bladeY: -0.25, tipY: -0.36, tipX: 1.65, widthScale: 1.04 },
+        jawOpen: 0.24,
+        lipRound: 0.0,
+        lipClose: 0.0,
+        lipSpread: 0.0,
+        velumOpen: 0.0,
+        airflowType: 'throat_flow',
+        makhrajPos: [-0.78, 0.28, 0.0],
+        tongueDesc: 'The root of the tongue nears the uvula at the uppermost throat without sealing it completely.',
+        lipsDesc: 'Lips remain relaxed and unrounded.',
+        airflowDesc: 'Voiced airflow passes continuously through the narrow upper throat channel with heavy Tafkheem.',
+        tip: 'Keep the passage slightly open so the sound flows smoothly without turning into a Qaaf.',
+        audio: { freq: 138, f1: 540, f2: 980, noise: 0.3, qalqalah: false, nasal: false }
+      },
+      {
+        id: 'baa',
+        arabic: 'ب',
+        name: 'Baa',
+        zone: 'Ash-Shafatayan',
+        subZone: 'Bilabial • Both Lips Closed',
+        sifat: 'Jahr • Shiddah • Qalqalah • Istifal',
+        tongue: { rootY: -0.22, backY: -0.1, midY: -0.08, bladeY: -0.18, tipY: -0.3, tipX: 1.75, widthScale: 0.95 },
+        jawOpen: 0.02,
+        lipRound: 0.0,
+        lipClose: 1.0,
+        lipSpread: 0.0,
+        velumOpen: 0.0,
+        airflowType: 'lip_burst',
+        makhrajPos: [2.42, 0.16, 0.0],
+        tongueDesc: 'The tongue rests completely flat on the floor of the mouth.',
+        lipsDesc: 'Both upper and lower lips press together firmly along their moist inner margin.',
+        airflowDesc: 'Velum seals the nose; air pressure builds behind the closed lips and releases with a crisp Qalqalah bounce.',
+        tip: 'Press the lips together cleanly without puffing your cheeks.',
+        audio: { freq: 155, f1: 420, f2: 1150, noise: 0.1, qalqalah: true, nasal: false }
+      },
+      {
+        id: 'meem',
+        arabic: 'م',
+        name: 'Meem',
+        zone: 'Ash-Shafatayan',
+        subZone: 'Bilabial Closure + Nasal Khayshum',
+        sifat: 'Jahr • Tawasut • Ghunnah (2 Counts)',
+        tongue: { rootY: -0.2, backY: -0.1, midY: -0.08, bladeY: -0.18, tipY: -0.3, tipX: 1.75, widthScale: 0.95 },
+        jawOpen: 0.02,
+        lipRound: 0.0,
+        lipClose: 0.95,
+        lipSpread: 0.0,
+        velumOpen: 1.0,
+        airflowType: 'nasal_ghunnah',
+        makhrajPos: [2.42, 0.16, 0.0],
+        tongueDesc: 'The tongue rests flat while the soft palate (velum) lowers to open the nasal airway.',
+        lipsDesc: 'Both lips close gently together, sealing the oral exit.',
+        airflowDesc: 'Because the lips are closed and the velum is open, 100% of the voiced resonance flows through the nasal cavity (Khayshum).',
+        tip: 'Keep the lip contact gentle—never squeeze the lips tightly during Ghunnah.',
+        audio: { freq: 150, f1: 280, f2: 950, noise: 0.02, qalqalah: false, nasal: true }
+      },
+      {
+        id: 'waw',
+        arabic: 'و',
+        name: 'Waw',
+        zone: 'Ash-Shafatayan',
+        subZone: 'Bilabial Rounding (Open Aperture)',
+        sifat: 'Jahr • Rakhawah • Lin / Madd',
+        tongue: { rootY: 0.25, backY: 0.35, midY: 0.05, bladeY: -0.22, tipY: -0.35, tipX: 1.62, widthScale: 0.94 },
+        jawOpen: 0.16,
+        lipRound: 1.0,
+        lipClose: 0.0,
+        lipSpread: 0.0,
+        velumOpen: 0.0,
+        airflowType: 'oral_continuous',
+        makhrajPos: [2.52, 0.16, 0.0],
+        tongueDesc: 'The back of the tongue rises slightly while the front stays low.',
+        lipsDesc: 'Both lips circle forward into a tight, symmetrical round ring with a small central opening.',
+        airflowDesc: 'Voiced sound flows continuously through the rounded lip aperture without nasal leakage.',
+        tip: 'Round your lips completely forward! Flat lips produce an English "V" or muddy sound instead of Arabic Waw.',
+        audio: { freq: 145, f1: 320, f2: 750, noise: 0.04, qalqalah: false, nasal: false }
+      },
+      {
+        id: 'faa',
+        arabic: 'ف',
+        name: 'Faa',
+        zone: 'Ash-Shafatayan',
+        subZone: 'Labiodental • Upper Teeth & Lower Lip',
+        sifat: 'Istifal (Light) • Hams • Rakhawah',
+        tongue: { rootY: -0.2, backY: -0.1, midY: -0.08, bladeY: -0.18, tipY: -0.3, tipX: 1.75, widthScale: 0.95 },
+        jawOpen: 0.12,
+        lipRound: 0.0,
+        lipClose: 0.35,
+        lipSpread: 0.15,
+        velumOpen: 0.0,
+        airflowType: 'lip_hams',
+        makhrajPos: [2.26, 0.22, 0.0],
+        tongueDesc: 'The tongue stays relaxed and low inside the mouth.',
+        lipsDesc: 'The bottom edge of the upper front incisors rests lightly on the moist inner surface of the lower lip.',
+        airflowDesc: 'Continuous breathy friction (Hams + Rakhawah) flows gently between the upper teeth and lower lip.',
+        tip: 'Touch the wet inner part of your lower lip—not the dry outer skin.',
+        audio: { freq: 200, f1: 410, f2: 1550, noise: 0.8, qalqalah: false, nasal: false }
+      },
+      {
+        id: 'noon_ghunnah',
+        arabic: 'نّ',
+        name: 'Noon (Ghunnah)',
+        zone: 'Al-Khayshum',
+        subZone: 'Tongue Tip + Nasal Cavity Resonance',
+        sifat: 'Jahr • Tawasut • Ghunnah (2 Counts)',
+        tongue: { rootY: -0.15, backY: 0.02, midY: 0.18, bladeY: 0.52, tipY: 0.68, tipX: 1.88, widthScale: 0.95 },
+        jawOpen: 0.14,
+        lipRound: 0.0,
+        lipClose: 0.0,
+        lipSpread: 0.05,
+        velumOpen: 1.0,
+        airflowType: 'nasal_ghunnah',
+        makhrajPos: [0.35, 1.48, 0.0],
+        tongueDesc: 'The tip of the tongue seals against the upper alveolar gum ridge while the velum drops open.',
+        lipsDesc: 'Lips remain relaxed and naturally parted.',
+        airflowDesc: 'With the tongue tip sealing the oral exit and the velum lowered, rich nasal resonance (Ghunnah) vibrates through Al-Khayshum.',
+        tip: 'Hold the nasal hum steadily for 2 full vowel counts whenever Noon carries a Shaddah.',
+        audio: { freq: 155, f1: 290, f2: 1120, noise: 0.02, qalqalah: false, nasal: true }
+      }
+    ];
+
+    // =========================================================================
+    // 2. THREE.JS SCENE, STUDIO LIGHTING & ORBIT CONTROLS SETUP
+    // =========================================================================
+    const container = document.getElementById('webgl-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x050811);
+    scene.fog = new THREE.FogExp2(0x050811, 0.045);
+
+    const camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.1, 100);
+    // Default 3/4 medical cutaway angle
+    camera.position.set(1.15, 0.55, 6.2);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.18;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.target.set(0.65, 0.15, 0.0);
+    controls.minDistance = 2.8;
+    controls.maxDistance = 12.0;
+    controls.maxPolarAngle = Math.PI * 0.85;
+
+    // Medical Studio Lighting Setup
+    const ambientLight = new THREE.AmbientLight(0xdbeafe, 0.75);
+    scene.add(ambientLight);
+
+    const keyLight = new THREE.DirectionalLight(0xfff1eb, 2.2);
+    keyLight.position.set(4.5, 5.0, 5.5);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.width = 1024;
+    keyLight.shadow.mapSize.height = 1024;
+    scene.add(keyLight);
+
+    // Interior oral cavity warm illumination so deep throat/palate details pop
+    const oralCavityLight = new THREE.PointLight(0xffb4a2, 2.8, 6.5);
+    oralCavityLight.position.set(1.2, 0.35, 0.85);
+    scene.add(oralCavityLight);
+
+    const throatLight = new THREE.PointLight(0xfbbf24, 1.4, 5.0);
+    throatLight.position.set(-0.7, -0.5, 0.7);
+    scene.add(throatLight);
+
+    // Cool rim light for crisp 3D anatomical contours
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.35);
+    rimLight.position.set(-4.0, 3.0, -4.5);
+    scene.add(rimLight);
+
+    // Subtle Studio Floor Grid Ring for spatial grounding
+    const gridHelper = new THREE.PolarGridHelper(4.2, 16, 6, 64, 0x1e293b, 0x0f172a);
+    gridHelper.position.set(0.5, -2.35, 0);
+    scene.add(gridHelper);
+
+    // =========================================================================
+    // 3. MEDICAL-GRADE SUBSURFACE ORGANIC MATERIALS
+    // =========================================================================
+    const tongueMat = new THREE.MeshPhysicalMaterial({
+      color: 0xd95d6c,
+      emissive: 0x2b090e,
+      roughness: 0.32,
+      metalness: 0.02,
+      clearcoat: 0.78,
+      clearcoatRoughness: 0.22,
+      sheen: 0.65,
+      sheenColor: new THREE.Color(0xffccd5),
+      side: THREE.DoubleSide
+    });
+
+    const mucosaMat = new THREE.MeshPhysicalMaterial({
+      color: 0xb84a58,
+      emissive: 0x1f070b,
+      roughness: 0.38,
+      clearcoat: 0.65,
+      clearcoatRoughness: 0.28,
+      side: THREE.DoubleSide
+    });
+
+    const gumMat = new THREE.MeshPhysicalMaterial({
+      color: 0xe07a86,
+      roughness: 0.35,
+      clearcoat: 0.7,
+      clearcoatRoughness: 0.2
+    });
+
+    const lipMat = new THREE.MeshPhysicalMaterial({
+      color: 0xc95463,
+      emissive: 0x1e070a,
+      roughness: 0.34,
+      clearcoat: 0.6,
+      clearcoatRoughness: 0.25,
+      sheen: 0.5,
+      sheenColor: new THREE.Color(0xffb3c1)
+    });
+
+    const toothMat = new THREE.MeshPhysicalMaterial({
+      color: 0xfaf6ee,
+      roughness: 0.16,
+      metalness: 0.0,
+      clearcoat: 0.9,
+      clearcoatRoughness: 0.12
+    });
+
+    const bonePalateMat = new THREE.MeshPhysicalMaterial({
+      color: 0xe6ccb2,
+      roughness: 0.45,
+      clearcoat: 0.3,
+      side: THREE.DoubleSide
+    });
+
+    const headShellMat = new THREE.MeshPhysicalMaterial({
+      color: 0x94a3b8,
+      roughness: 0.25,
+      metalness: 0.05,
+      transparent: true,
+      opacity: 0.16,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+
+    // =========================================================================
+    // 4. CONSTRUCT 3D ANATOMICAL VOCAL TRACT & HEAD CUTAWAY MESHES
+    // =========================================================================
+    const anatomyGroup = new THREE.Group();
+    scene.add(anatomyGroup);
+
+    // --- 4A. Semi-Transparent Sagittal Head Silhouette Shell (Back Half Z <= 0.05) ---
+    function buildHeadShell() {
+      const shape = new THREE.Shape();
+      // Forehead -> Nose -> Upper Lip -> Mouth -> Chin -> Neck -> Back of Skull
+      shape.moveTo(0.8, 2.55);
+      shape.bezierCurveTo(1.75, 2.45, 2.25, 1.85, 2.32, 1.25); // Forehead
+      shape.lineTo(2.78, 0.58); // Nose bridge to tip
+      shape.quadraticCurveTo(2.75, 0.42, 2.42, 0.38); // Under nose
+      shape.lineTo(2.38, 0.24); // Upper lip philtrum
+      shape.moveTo(2.38, 0.24);
+      // Cutout around oral opening
+      shape.lineTo(2.05, 0.24);
+      shape.lineTo(2.05, 0.02);
+      shape.lineTo(2.35, 0.02);
+      shape.quadraticCurveTo(2.45, -0.35, 2.22, -0.68); // Chin
+      shape.bezierCurveTo(1.85, -0.82, 1.25, -0.78, 0.85, -0.95); // Under jaw
+      shape.lineTo(0.72, -2.25); // Front neck
+      shape.lineTo(-1.55, -2.25); // Back neck
+      shape.bezierCurveTo(-1.65, -1.1, -2.15, 0.2, -1.85, 1.45); // Back of head
+      shape.bezierCurveTo(-1.45, 2.35, -0.2, 2.65, 0.8, 2.55);
+
+      const extrudeSettings = {
+        steps: 2,
+        depth: 1.35,
+        bevelEnabled: true,
+        bevelThickness: 0.28,
+        bevelSize: 0.22,
+        bevelSegments: 8
+      };
+      const geo = new THREE.ExtrudeGeometry(shape, extrudeSettings);
+      // Shift so front cutaway plane sits cleanly at z = 0.08, showing back half of head
+      geo.translate(0, 0, -1.42);
+      const mesh = new THREE.Mesh(geo, headShellMat);
+      return mesh;
+    }
+    const headShellMesh = buildHeadShell();
+    anatomyGroup.add(headShellMesh);
+
+    // --- 4B. Pharynx (Throat Tube) & Nasal Cavity (Khayshum) ---
+    function buildPharynxAndNasalCavity() {
+      const group = new THREE.Group();
+
+      // Posterior Pharyngeal Wall (Back Throat Wall)
+      const backWallPoints = [
+        new THREE.Vector3(-1.32, -2.1, -0.15),
+        new THREE.Vector3(-1.32, -1.1, -0.15),
+        new THREE.Vector3(-1.26, -0.2, -0.15),
+        new THREE.Vector3(-1.12, 0.65, -0.15),
+        new THREE.Vector3(-0.75, 1.28, -0.15)
+      ];
+      const backCurve = new THREE.CatmullRomCurve3(backWallPoints);
+      const backGeo = new THREE.TubeGeometry(backCurve, 28, 0.26, 16, false);
+      backGeo.scale(0.65, 1.0, 1.85);
+      const backMesh = new THREE.Mesh(backGeo, mucosaMat);
+      backMesh.position.z = -0.35;
+      group.add(backMesh);
+
+      // Nasal Cavity Vault (Al-Khayshum)
+      const nasalShape = new THREE.Shape();
+      nasalShape.moveTo(-0.85, 0.95);
+      nasalShape.bezierCurveTo(-0.35, 1.85, 0.85, 1.88, 1.85, 1.15);
+      nasalShape.lineTo(2.35, 0.58);
+      nasalShape.lineTo(1.85, 0.55);
+      nasalShape.bezierCurveTo(0.95, 0.98, 0.05, 0.98, -0.65, 0.85);
+      nasalShape.closePath();
+
+      const nasalGeo = new THREE.ExtrudeGeometry(nasalShape, {
+        depth: 0.72,
+        bevelEnabled: true,
+        bevelThickness: 0.08,
+        bevelSize: 0.06,
+        bevelSegments: 4
+      });
+      nasalGeo.translate(0, 0, -0.78);
+      const nasalMesh = new THREE.Mesh(nasalGeo, mucosaMat);
+      group.add(nasalMesh);
+
+      // Hard Palate Roof Arch
+      const palateCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-0.25, 0.95, -0.28),
+        new THREE.Vector3(0.45, 1.08, -0.28),
+        new THREE.Vector3(1.25, 1.04, -0.28),
+        new THREE.Vector3(1.92, 0.76, -0.28)
+      ]);
+      const palateGeo = new THREE.TubeGeometry(palateCurve, 24, 0.14, 12, false);
+      palateGeo.scale(1.0, 0.65, 3.4);
+      const palateMesh = new THREE.Mesh(palateGeo, bonePalateMat);
+      group.add(palateMesh);
+
+      return group;
+    }
+    anatomyGroup.add(buildPharynxAndNasalCavity());
+
+    // --- 4C. Animated 3D Velum (Soft Palate & Uvula) ---
+    const velumPivot = new THREE.Group();
+    velumPivot.position.set(-0.22, 0.95, -0.28);
+    anatomyGroup.add(velumPivot);
+
+    const velumCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(-0.32, -0.08, 0),
+      new THREE.Vector3(-0.56, -0.28, 0),
+      new THREE.Vector3(-0.64, -0.46, 0) // Uvula tip
+    ]);
+    const velumGeo = new THREE.TubeGeometry(velumCurve, 18, 0.11, 12, false);
+    velumGeo.scale(1.0, 0.85, 2.6);
+    const velumMesh = new THREE.Mesh(velumGeo, mucosaMat);
+    velumPivot.add(velumMesh);
+
+    // --- 4D. Upper & Lower Dental Arches (Individual 3D Enamel Teeth) ---
+    function createDentalArch(isUpper) {
+      const archGroup = new THREE.Group();
+      const numTeeth = 8; // Half-arch cutaway (central incisor to back molar)
+      const gumCurvePoints = [];
+
+      for (let i = 0; i < numTeeth; i++) {
+        const t = i / (numTeeth - 1); // 0 = front central incisor, 1 = back wisdom molar
+        const angle = t * Math.PI * 0.48;
+        const x = 0.55 + Math.cos(angle) * 1.52;
+        const z = -0.82 + Math.sin(angle) * 0.78;
+        const y = isUpper ? 0.56 + t * 0.14 : -0.28 - t * 0.08;
+
+        gumCurvePoints.push(new THREE.Vector3(x, isUpper ? y + 0.12 : y - 0.12, z));
+
+        // Tooth dimensions vary realistically from incisors to molars
+        const isMolar = i >= 4;
+        const w = isMolar ? 0.19 : 0.14;
+        const h = isMolar ? 0.22 : 0.28;
+        const d = isMolar ? 0.21 : 0.11;
+
+        const toothGeo = new THREE.BoxGeometry(w, h, d, 3, 3, 3);
+        // Slightly round vertices for natural crown look
+        const pos = toothGeo.attributes.position;
+        for (let v = 0; v < pos.count; v++) {
+          const vx = pos.getX(v);
+          const vy = pos.getY(v);
+          const vz = pos.getZ(v);
+          const factor = 1.0 - 0.18 * ((vy / h) * (vy / h));
+          pos.setX(v, vx * factor);
+          pos.setZ(v, vz * factor);
+        }
+        toothGeo.computeVertexNormals();
+
+        const tooth = new THREE.Mesh(toothGeo, toothMat);
+        tooth.position.set(x, y, z);
+        tooth.rotation.y = -angle;
+        archGroup.add(tooth);
+      }
+
+      // Gum ridge along arch
+      const gumCurve = new THREE.CatmullRomCurve3(gumCurvePoints);
+      const gumGeo = new THREE.TubeGeometry(gumCurve, 24, 0.13, 10, false);
+      const gumMesh = new THREE.Mesh(gumGeo, gumMat);
+      archGroup.add(gumMesh);
+
+      return archGroup;
+    }
+
+    const upperJawGroup = createDentalArch(true);
+    anatomyGroup.add(upperJawGroup);
+
+    // Lower Jaw hinges dynamically around temporomandibular joint (-0.15, 0.15)
+    const lowerJawPivot = new THREE.Group();
+    lowerJawPivot.position.set(-0.15, 0.15, 0);
+    anatomyGroup.add(lowerJawPivot);
+
+    const lowerJawGroup = createDentalArch(false);
+    lowerJawGroup.position.set(0.15, -0.15, 0);
+    lowerJawPivot.add(lowerJawGroup);
+
+    // --- 4E. Deformable Multi-Segment 3D Tongue Mesh ---
+    // Built as a custom lofted/extruded parametric 3D mesh updated smoothly every frame
+    const tongueSegsX = 32; // Root to tip
+    const tongueSegsZ = 16; // Cutaway plane to lateral molar side
+    const tongueGeo = new THREE.BufferGeometry();
+    const tongueVertCount = (tongueSegsX + 1) * (tongueSegsZ + 1) * 2; // Top & bottom surfaces
+    const tonguePositions = new Float32Array(tongueVertCount * 3);
+    tongueGeo.setAttribute('position', new THREE.BufferAttribute(tonguePositions, 3));
+
+    const tongueIndices = [];
+    const stride = tongueSegsZ + 1;
+    const topOffset = 0;
+    const botOffset = (tongueSegsX + 1) * (tongueSegsZ + 1);
+
+    for (let ix = 0; ix < tongueSegsX; ix++) {
+      for (let iz = 0; iz < tongueSegsZ; iz++) {
+        const a = topOffset + ix * stride + iz;
+        const b = topOffset + (ix + 1) * stride + iz;
+        const c = topOffset + (ix + 1) * stride + (iz + 1);
+        const d = topOffset + ix * stride + (iz + 1);
+        tongueIndices.push(a, b, d, b, c, d);
+
+        const ba = botOffset + ix * stride + iz;
+        const bb = botOffset + (ix + 1) * stride + iz;
+        const bc = botOffset + (ix + 1) * stride + (iz + 1);
+        const bd = botOffset + ix * stride + (iz + 1);
+        tongueIndices.push(ba, bd, bb, bb, bd, bc);
+      }
+    }
+    // Stitch cutaway medial seam (iz = 0) and lateral edge (iz = tongueSegsZ)
+    for (let ix = 0; ix < tongueSegsX; ix++) {
+      const t0 = topOffset + ix * stride;
+      const t1 = topOffset + (ix + 1) * stride;
+      const b0 = botOffset + ix * stride;
+      const b1 = botOffset + (ix + 1) * stride;
+      tongueIndices.push(t0, b0, t1, t1, b0, b1);
+
+      const lt0 = topOffset + ix * stride + tongueSegsZ;
+      const lt1 = topOffset + (ix + 1) * stride + tongueSegsZ;
+      const lb0 = botOffset + ix * stride + tongueSegsZ;
+      const lb1 = botOffset + (ix + 1) * stride + tongueSegsZ;
+      tongueIndices.push(lt0, lt1, lb0, lt1, lb1, lb0);
+    }
+    tongueGeo.setIndex(tongueIndices);
+
+    const tongueMesh = new THREE.Mesh(tongueGeo, tongueMat);
+    tongueMesh.castShadow = true;
+    tongueMesh.receiveShadow = true;
+    anatomyGroup.add(tongueMesh);
+
+    function updateTongueGeometry(state, jawAngle) {
+      const pos = tongueGeo.attributes.position;
+      const jawDrop = jawAngle * 0.55;
+
+      // 5 anatomical control stations from pharynx root to tip
+      const ctrlPts = [
+        new THREE.Vector3(-0.78, -1.15, 0),
+        new THREE.Vector3(-0.48, state.rootY - jawDrop * 0.2, 0),
+        new THREE.Vector3(0.05, state.backY - jawDrop * 0.25, 0),
+        new THREE.Vector3(0.75, state.midY - jawDrop * 0.35, 0),
+        new THREE.Vector3(1.42, state.bladeY - jawDrop * 0.45, 0),
+        new THREE.Vector3(state.tipX, state.tipY - jawDrop * 0.55, 0)
+      ];
+      const dorsalCurve = new THREE.CatmullRomCurve3(ctrlPts);
+
+      for (let ix = 0; ix <= tongueSegsX; ix++) {
+        const u = ix / tongueSegsX; // 0 = root, 1 = tip
+        const centerPt = dorsalCurve.getPoint(u);
+
+        // Width tapers smoothly toward the rounded tongue tip
+        const tipTaper = Math.sin(Math.min(1, (1 - u) * 2.2) * (Math.PI / 2));
+        const halfWidth = (0.14 + 0.62 * tipTaper) * state.widthScale;
+
+        // Thickness tapers toward tip
+        const thickness = 0.14 + 0.34 * Math.sin((1 - u * 0.75) * Math.PI * 0.65);
+
+        for (let iz = 0; iz <= tongueSegsZ; iz++) {
+          const v = iz / tongueSegsZ; // 0 = medial cutaway (z = -0.02), 1 = lateral edge
+          const z = -0.02 - v * halfWidth;
+
+          // Slight central longitudinal groove (sulcus) on tongue dorsum
+          const groove = (1 - Math.abs(v - 0.15)) * 0.05 * Math.sin(u * Math.PI);
+          const lateralCurve = Math.cos(v * Math.PI * 0.5);
+
+          const topY = centerPt.y * lateralCurve + (centerPt.y - 0.15) * (1 - lateralCurve) - groove;
+          const botY = topY - thickness * lateralCurve - 0.06;
+
+          const topIdx = topOffset + ix * stride + iz;
+          const botIdx = botOffset + ix * stride + iz;
+
+          pos.setXYZ(topIdx, centerPt.x, topY, z);
+          pos.setXYZ(botIdx, centerPt.x - 0.04, botY, z);
+        }
+      }
+      pos.needsUpdate = true;
+      tongueGeo.computeVertexNormals();
+    }
+
+    // --- 4F. Sculpted 3D Upper & Lower Lips (Parametric Deformation) ---
+    const lipSegs = 24;
+    const upperLipGeo = new THREE.TubeGeometry(
+      new THREE.CatmullRomCurve3([
+        new THREE.Vector3(2.35, 0.32, 0.02),
+        new THREE.Vector3(2.26, 0.28, -0.35),
+        new THREE.Vector3(1.98, 0.24, -0.72)
+      ]),
+      lipSegs, 0.13, 12, false
+    );
+    const lowerLipGeo = new THREE.TubeGeometry(
+      new THREE.CatmullRomCurve3([
+        new THREE.Vector3(2.35, -0.04, 0.02),
+        new THREE.Vector3(2.24, -0.02, -0.35),
+        new THREE.Vector3(1.96, 0.08, -0.72)
+      ]),
+      lipSegs, 0.14, 12, false
+    );
+
+    const upperLipMesh = new THREE.Mesh(upperLipGeo, lipMat);
+    const lowerLipMesh = new THREE.Mesh(lowerLipGeo, lipMat);
+    anatomyGroup.add(upperLipMesh);
+    anatomyGroup.add(lowerLipMesh);
+
+    function updateLips(lipRound, lipClose, lipSpread, jawOpen) {
+      // Upper lip moves forward for Waw rounding, or down slightly for bilabial Baa/Meem
+      upperLipMesh.position.set(
+        lipRound * 0.24 - lipSpread * 0.08,
+        -lipClose * 0.11 + jawOpen * 0.08,
+        0
+      );
+      upperLipMesh.scale.set(
+        1 + lipRound * 0.25,
+        1 + lipRound * 0.15,
+        1 - lipRound * 0.28 + lipSpread * 0.16
+      );
+
+      // Lower lip tracks jaw drop, presses up for bilabial closure, or rounds forward for Waw
+      const jawLipDrop = -jawOpen * 0.42;
+      lowerLipMesh.position.set(
+        lipRound * 0.26 - lipSpread * 0.08,
+        jawLipDrop + lipClose * 0.18,
+        0
+      );
+      lowerLipMesh.scale.set(
+        1 + lipRound * 0.28,
+        1 + lipRound * 0.18,
+        1 - lipRound * 0.28 + lipSpread * 0.16
+      );
+    }
+
+    // --- 4G. Glowing Makhraj Contact Point Beacon ---
+    const makhrajBeaconGroup = new THREE.Group();
+    const coreDot = new THREE.Mesh(
+      new THREE.SphereGeometry(0.085, 20, 20),
+      new THREE.MeshBasicMaterial({ color: 0xfef08a })
+    );
+    const outerHalo = new THREE.Mesh(
+      new THREE.SphereGeometry(0.22, 24, 24),
+      new THREE.MeshBasicMaterial({
+        color: 0xf59e0b,
+        transparent: true,
+        opacity: 0.35,
+        depthWrite: false
+      })
+    );
+    makhrajBeaconGroup.add(coreDot);
+    makhrajBeaconGroup.add(outerHalo);
+    anatomyGroup.add(makhrajBeaconGroup);
+
+    // --- 4H. 3D Airflow & Nasal Ghunnah Particle Stream ---
+    const particleCount = 48;
+    const particleGeo = new THREE.BufferGeometry();
+    const particlePos = new Float32Array(particleCount * 3);
+    particleGeo.setAttribute('position', new THREE.BufferAttribute(particlePos, 3));
+
+    const particleMat = new THREE.PointsMaterial({
+      color: 0x34d399,
+      size: 0.095,
+      transparent: true,
+      opacity: 0.85,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const airflowParticles = new THREE.Points(particleGeo, particleMat);
+    anatomyGroup.add(airflowParticles);
+
+    const oralAirCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-1.05, -1.8, -0.15),
+      new THREE.Vector3(-0.95, -0.5, -0.15),
+      new THREE.Vector3(-0.45, 0.55, -0.15),
+      new THREE.Vector3(0.65, 0.72, -0.15),
+      new THREE.Vector3(1.85, 0.42, -0.15),
+      new THREE.Vector3(2.75, 0.12, -0.15)
+    ]);
+
+    const nasalAirCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-1.05, -1.8, -0.22),
+      new THREE.Vector3(-0.92, -0.4, -0.22),
+      new THREE.Vector3(-0.55, 0.85, -0.22),
+      new THREE.Vector3(0.35, 1.48, -0.22),
+      new THREE.Vector3(1.55, 1.15, -0.22),
+      new THREE.Vector3(2.65, 0.45, -0.22)
+    ]);
+
+    function updateAirflowParticles(time, airflowType, velumOpen, intensity) {
+      const isNasal = velumOpen > 0.5 || airflowType === 'nasal_ghunnah';
+      const curve = isNasal ? nasalAirCurve : oralAirCurve;
+      particleMat.color.setHex(isNasal ? 0x22d3ee : (airflowType.includes('hams') || airflowType.includes('safir') ? 0xfbbf24 : 0x34d399));
+      particleMat.opacity = Math.max(0.12, intensity * 0.9);
+
+      const pos = particleGeo.attributes.position;
+      for (let i = 0; i < particleCount; i++) {
+        const progress = ((i / particleCount) + time * 0.55) % 1.0;
+        const pt = curve.getPoint(progress);
+        const jitter = Math.sin(time * 8 + i * 1.7) * 0.045;
+        pos.setXYZ(i, pt.x + jitter, pt.y + jitter, pt.z + Math.cos(i * 2.1) * 0.18);
+      }
+      pos.needsUpdate = true;
+    }
+
+    // =========================================================================
+    // 5. WEB AUDIO API VOCAL FORMANT SYNTHESIZER
+    // =========================================================================
+    let audioCtx = null;
+
+    function playPhoneticSynthesis(letterObj) {
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+
+        const now = audioCtx.currentTime;
+        const duration = letterObj.audio.nasal ? 0.72 : 0.48;
+        const masterGain = audioCtx.createGain();
+        masterGain.gain.setValueAtTime(0.001, now);
+        masterGain.gain.linearRampToValueAtTime(0.28, now + 0.04);
+        masterGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        masterGain.connect(audioCtx.destination);
+
+        // Glottal Pulse Oscillator
+        const osc = audioCtx.createOscillator();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(letterObj.audio.freq, now);
+        if (letterObj.audio.qalqalah) {
+          osc.frequency.setValueAtTime(letterObj.audio.freq * 0.92, now);
+          osc.frequency.exponentialRampToValueAtTime(letterObj.audio.freq * 1.18, now + 0.16);
+        }
+
+        // Formant Filter 1 (Throat / Jaw opening)
+        const f1 = audioCtx.createBiquadFilter();
+        f1.type = 'bandpass';
+        f1.frequency.setValueAtTime(letterObj.audio.f1, now);
+        f1.Q.setValueAtTime(letterObj.audio.nasal ? 7.5 : 4.5, now);
+
+        // Formant Filter 2 (Tongue front/back resonance)
+        const f2 = audioCtx.createBiquadFilter();
+        f2.type = 'bandpass';
+        f2.frequency.setValueAtTime(letterObj.audio.f2, now);
+        f2.Q.setValueAtTime(5.0, now);
+
+        osc.connect(f1);
+        osc.connect(f2);
+        f1.connect(masterGain);
+        f2.connect(masterGain);
+
+        osc.start(now);
+        osc.stop(now + duration);
+
+        // Breath / Safir / Hams Friction Noise Generator
+        if (letterObj.audio.noise > 0.05) {
+          const bufferSize = audioCtx.sampleRate * duration;
+          const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+          const data = noiseBuffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = Math.random() * 2 - 1;
+          }
+          const noise = audioCtx.createBufferSource();
+          noise.buffer = noiseBuffer;
+
+          const noiseFilter = audioCtx.createBiquadFilter();
+          noiseFilter.type = 'highpass';
+          noiseFilter.frequency.setValueAtTime(letterObj.id === 'saad' ? 3200 : 1800, now);
+
+          const noiseGain = audioCtx.createGain();
+          noiseGain.gain.setValueAtTime(letterObj.audio.noise * 0.22, now);
+          noiseGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+          noise.connect(noiseFilter);
+          noiseFilter.connect(noiseGain);
+          noiseGain.connect(audioCtx.destination);
+
+          noise.start(now);
+          noise.stop(now + duration);
+        }
+      } catch (err) {
+        // Ignore if blocked before first gesture
+      }
+    }
+
+    // =========================================================================
+    // 6. STATE MANAGEMENT, INTERPOLATION & UI BINDINGS
+    // =========================================================================
+    let activeLetter = LETTERS_DATA[0];
+    let currentPhase = 2; // 0: Rest, 1: Prep, 2: Contact, 3: Release
+    let isPlaying = true;
+    let isLooping = true;
+    let playbackSpeed = 1.0;
+    let phaseTimer = 0;
+    let shellXray = true;
+    let uiVisible = true;
+
+    // Rest State Baseline
+    const REST_STATE = {
+      tongue: { rootY: -0.2, backY: -0.08, midY: -0.05, bladeY: -0.15, tipY: -0.28, tipX: 1.75, widthScale: 0.96 },
+      jawOpen: 0.06,
+      lipRound: 0.0,
+      lipClose: 0.15,
+      lipSpread: 0.0,
+      velumOpen: 0.0
+    };
+
+    // Smoothly interpolated current 3D state
+    const currentPose = JSON.parse(JSON.stringify(REST_STATE));
+
+    // Camera Presets
+    const CAMERA_VIEWS = {
+      cutaway: { pos: new THREE.Vector3(1.15, 0.55, 6.2), target: new THREE.Vector3(0.65, 0.15, 0.0) },
+      sagittal: { pos: new THREE.Vector3(0.65, 0.25, 6.4), target: new THREE.Vector3(0.65, 0.15, 0.0) },
+      front: { pos: new THREE.Vector3(6.35, 0.22, -0.35), target: new THREE.Vector3(1.6, 0.12, -0.35) },
+      throat: { pos: new THREE.Vector3(-0.35, 0.25, 4.35), target: new THREE.Vector3(-0.45, 0.05, -0.15) }
+    };
+    let targetCamPos = null;
+    let targetCamLook = null;
+
+    function getTargetPoseForPhase(letter, phase) {
+      if (phase === 0) {
+        return REST_STATE;
+      } else if (phase === 1) {
+        // 55% blend toward target contact
+        return {
+          tongue: {
+            rootY: THREE.MathUtils.lerp(REST_STATE.tongue.rootY, letter.tongue.rootY, 0.55),
+            backY: THREE.MathUtils.lerp(REST_STATE.tongue.backY, letter.tongue.backY, 0.55),
+            midY: THREE.MathUtils.lerp(REST_STATE.tongue.midY, letter.tongue.midY, 0.55),
+            bladeY: THREE.MathUtils.lerp(REST_STATE.tongue.bladeY, letter.tongue.bladeY, 0.55),
+            tipY: THREE.MathUtils.lerp(REST_STATE.tongue.tipY, letter.tongue.tipY, 0.55),
+            tipX: THREE.MathUtils.lerp(REST_STATE.tongue.tipX, letter.tongue.tipX, 0.55),
+            widthScale: THREE.MathUtils.lerp(REST_STATE.tongue.widthScale, letter.tongue.widthScale, 0.55)
+          },
+          jawOpen: THREE.MathUtils.lerp(REST_STATE.jawOpen, letter.jawOpen, 0.65),
+          lipRound: THREE.MathUtils.lerp(REST_STATE.lipRound, letter.lipRound, 0.65),
+          lipClose: THREE.MathUtils.lerp(REST_STATE.lipClose, letter.lipClose, 0.65),
+          lipSpread: THREE.MathUtils.lerp(REST_STATE.lipSpread, letter.lipSpread, 0.65),
+          velumOpen: THREE.MathUtils.lerp(REST_STATE.velumOpen, letter.velumOpen, 0.75)
+        };
+      } else if (phase === 2) {
+        return letter;
+      } else {
+        // Release phase (slight opening/Qalqalah recoil)
+        return {
+          tongue: {
+            rootY: THREE.MathUtils.lerp(letter.tongue.rootY, REST_STATE.tongue.rootY, 0.35),
+            backY: THREE.MathUtils.lerp(letter.tongue.backY, REST_STATE.tongue.backY, 0.35),
+            midY: THREE.MathUtils.lerp(letter.tongue.midY, REST_STATE.tongue.midY, 0.35),
+            bladeY: THREE.MathUtils.lerp(letter.tongue.bladeY, REST_STATE.tongue.bladeY, 0.35),
+            tipY: THREE.MathUtils.lerp(letter.tongue.tipY, REST_STATE.tongue.tipY, 0.35),
+            tipX: THREE.MathUtils.lerp(letter.tongue.tipX, REST_STATE.tongue.tipX, 0.35),
+            widthScale: THREE.MathUtils.lerp(letter.tongue.widthScale, REST_STATE.tongue.widthScale, 0.35)
+          },
+          jawOpen: letter.jawOpen + (letter.audio.qalqalah ? 0.14 : 0.05),
+          lipRound: letter.lipRound * 0.7,
+          lipClose: 0.0,
+          lipSpread: letter.lipSpread * 0.8,
+          velumOpen: letter.velumOpen * 0.6
+        };
+      }
+    }
+
+    function setPhaseUI(phase) {
+      currentPhase = phase;
+      document.querySelectorAll('.phase-step').forEach((btn) => {
+        const p = parseInt(btn.dataset.phase, 10);
+        if (p === phase) {
+          btn.className = 'phase-step px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-600 text-white shadow transition';
+        } else {
+          btn.className = 'phase-step px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-slate-400 hover:text-white transition';
+        }
+      });
+    }
+
+    function selectLetter(letter, triggerAudio = true) {
+      activeLetter = letter;
+      document.getElementById('info-zone').textContent = `${letter.zone} • ${letter.subZone}`;
+      document.getElementById('info-name').textContent = `${letter.name} (${letter.arabic})`;
+      document.getElementById('info-sifat').textContent = letter.sifat;
+      document.getElementById('info-arabic').textContent = letter.arabic;
+      document.getElementById('info-tongue').textContent = letter.tongueDesc;
+      document.getElementById('info-lips').textContent = letter.lipsDesc;
+      document.getElementById('info-airflow').textContent = letter.airflowDesc;
+      document.getElementById('info-tip').textContent = letter.tip;
+
+      makhrajBeaconGroup.position.set(letter.makhrajPos[0], letter.makhrajPos[1], letter.makhrajPos[2]);
+
+      const activeZone = document.querySelector('.zone-tab.bg-emerald-600')?.dataset.zone || 'ALL';
+      renderLetterGrid(activeZone);
+
+      phaseTimer = 0;
+      setPhaseUI(isPlaying ? 0 : 2);
+      if (triggerAudio && !isPlaying) {
+        playPhoneticSynthesis(letter);
+      }
+    }
+
+    function renderLetterGrid(zoneFilter = 'ALL') {
+      const list = document.getElementById('letter-list');
+      list.innerHTML = '';
+      let count = 0;
+
+      LETTERS_DATA.forEach((item) => {
+        if (zoneFilter !== 'ALL' && item.zone !== zoneFilter) return;
+        count++;
+        const selected = item.id === activeLetter.id;
+        const btn = document.createElement('button');
+        btn.className = `p-2 rounded-xl border text-center transition flex flex-col items-center justify-center ${
+          selected
+            ? 'bg-gradient-to-b from-emerald-900/90 to-slate-900 border-emerald-400 shadow-lg shadow-emerald-950/60'
+            : 'bg-slate-950/70 border-slate-800/90 hover:border-slate-600 hover:bg-slate-900'
+        }`;
+        btn.innerHTML = `
+          <span class="font-arabic text-2xl font-bold leading-tight ${selected ? 'text-amber-400' : 'text-slate-100'}">${item.arabic}</span>
+          <span class="text-[10px] font-bold mt-0.5 truncate w-full ${selected ? 'text-emerald-300' : 'text-slate-400'}">${item.name}</span>
+        `;
+        btn.onclick = () => selectLetter(item, true);
+        list.appendChild(btn);
+      });
+
+      document.getElementById('zone-count-badge').textContent = `${count} Letter${count === 1 ? '' : 's'}`;
+    }
+
+    // Zone Tabs
+    document.querySelectorAll('.zone-tab').forEach((tab) => {
+      tab.onclick = () => {
+        document.querySelectorAll('.zone-tab').forEach((t) => {
+          t.className = 'zone-tab px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-800/80 text-slate-300 hover:bg-slate-700';
+        });
+        tab.className = 'zone-tab px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-600 text-white shadow';
+        renderLetterGrid(tab.dataset.zone);
+      };
+    });
+
+    // Camera Preset Buttons
+    document.querySelectorAll('.cam-btn').forEach((btn) => {
+      btn.onclick = () => {
+        const view = CAMERA_VIEWS[btn.dataset.cam];
+        if (!view) return;
+        targetCamPos = view.pos.clone();
+        targetCamLook = view.target.clone();
+
+        document.querySelectorAll('.cam-btn').forEach((b) => {
+          if (b.dataset.cam === btn.dataset.cam) {
+            b.classList.add('bg-emerald-600', 'text-white');
+            b.classList.remove('text-slate-300');
+          } else {
+            b.classList.remove('bg-emerald-600', 'text-white');
+            b.classList.add('text-slate-300');
+          }
+        });
+      };
+    });
+
+    // Cancel camera auto-glide if user manually orbits
+    controls.addEventListener('start', () => {
+      targetCamPos = null;
+      targetCamLook = null;
+    });
+
+    // Play/Pause Button
+    const playBtn = document.getElementById('play-btn');
+    const playIcon = document.getElementById('play-icon');
+    playBtn.onclick = () => {
+      isPlaying = !isPlaying;
+      playIcon.innerHTML = isPlaying
+        ? '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>'
+        : '<path d="M8 5v14l11-7z"/>';
+    };
+
+    // Sound Benchmark Button
+    document.getElementById('sound-btn').onclick = () => {
+      playPhoneticSynthesis(activeLetter);
+    };
+
+    // Loop Toggle
+    const loopBtn = document.getElementById('loop-btn');
+    loopBtn.onclick = () => {
+      isLooping = !isLooping;
+      loopBtn.textContent = isLooping ? 'Loop: ON' : 'Loop: OFF';
+      loopBtn.className = isLooping
+        ? 'px-3 py-2 rounded-xl bg-emerald-950/90 text-emerald-400 border border-emerald-600/60 text-xs font-bold transition'
+        : 'px-3 py-2 rounded-xl bg-slate-800 text-slate-400 border border-slate-700 text-xs font-bold transition';
+    };
+
+    // Phase Step Buttons
+    document.querySelectorAll('.phase-step').forEach((btn) => {
+      btn.onclick = () => {
+        isPlaying = false;
+        playIcon.innerHTML = '<path d="M8 5v14l11-7z"/>';
+        const p = parseInt(btn.dataset.phase, 10);
+        setPhaseUI(p);
+        if (p === 2) playPhoneticSynthesis(activeLetter);
+      };
+    });
+
+    // Speed Buttons
+    document.querySelectorAll('.speed-btn').forEach((btn) => {
+      btn.onclick = () => {
+        playbackSpeed = parseFloat(btn.dataset.speed);
+        document.querySelectorAll('.speed-btn').forEach((b) => {
+          b.className = 'speed-btn px-2 py-1 rounded-lg text-[11px] font-bold text-slate-400 hover:text-white transition';
+        });
+        btn.className = 'speed-btn px-2 py-1 rounded-lg text-[11px] font-bold bg-amber-500 text-slate-950 shadow transition';
+      };
+    });
+
+    // Shell Opacity Toggle
+    document.getElementById('toggle-cutaway-shell').onclick = () => {
+      shellXray = !shellXray;
+      headShellMat.opacity = shellXray ? 0.16 : 0.03;
+      document.getElementById('shell-status').textContent = shellXray ? 'X-Ray' : 'Minimal';
+    };
+
+    // Hide/Show Drawers Toggle
+    document.getElementById('toggle-panels-btn').onclick = () => {
+      uiVisible = !uiVisible;
+      document.getElementById('left-drawer').style.opacity = uiVisible ? '1' : '0';
+      document.getElementById('left-drawer').style.pointerEvents = uiVisible ? 'auto' : 'none';
+      document.getElementById('right-drawer').style.opacity = uiVisible ? '1' : '0';
+      document.getElementById('right-drawer').style.pointerEvents = uiVisible ? 'auto' : 'none';
+      document.getElementById('panels-toggle-label').textContent = uiVisible ? 'Hide UI' : 'Show UI';
+    };
+
+    // =========================================================================
+    // 7. MAIN 3D ANIMATION RENDER LOOP
+    // =========================================================================
+    const clock = new THREE.Clock();
+    let prevPhase = -1;
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      const dt = Math.min(clock.getDelta(), 0.1);
+      const elapsed = clock.getElapsedTime();
+
+      // Advance articulation phase timeline
+      if (isPlaying) {
+        phaseTimer += dt * playbackSpeed;
+        const phaseDuration = 0.72;
+        if (phaseTimer >= phaseDuration) {
+          phaseTimer = 0;
+          let nextPhase = currentPhase + 1;
+          if (nextPhase > 3) {
+            if (isLooping) {
+              nextPhase = 0;
+            } else {
+              nextPhase = 2;
+              isPlaying = false;
+              playIcon.innerHTML = '<path d="M8 5v14l11-7z"/>';
+            }
+          }
+          setPhaseUI(nextPhase);
+          if (nextPhase === 2 && prevPhase !== 2) {
+            playPhoneticSynthesis(activeLetter);
+          }
+          prevPhase = nextPhase;
+        }
+      }
+
+      // Interpolate 3D anatomical state smoothly
+      const targetPose = getTargetPoseForPhase(activeLetter, currentPhase);
+      const lerpFactor = Math.min(1, dt * 11.0);
+
+      ['rootY', 'backY', 'midY', 'bladeY', 'tipY', 'tipX', 'widthScale'].forEach((k) => {
+        currentPose.tongue[k] = THREE.MathUtils.lerp(currentPose.tongue[k], targetPose.tongue[k], lerpFactor);
+      });
+      currentPose.jawOpen = THREE.MathUtils.lerp(currentPose.jawOpen, targetPose.jawOpen, lerpFactor);
+      currentPose.lipRound = THREE.MathUtils.lerp(currentPose.lipRound, targetPose.lipRound, lerpFactor);
+      currentPose.lipClose = THREE.MathUtils.lerp(currentPose.lipClose, targetPose.lipClose, lerpFactor);
+      currentPose.lipSpread = THREE.MathUtils.lerp(currentPose.lipSpread, targetPose.lipSpread, lerpFactor);
+      currentPose.velumOpen = THREE.MathUtils.lerp(currentPose.velumOpen, targetPose.velumOpen, lerpFactor);
+
+      // Apply kinematics to 3D Meshes
+      lowerJawPivot.rotation.z = -currentPose.jawOpen;
+      // Velum rotates up to seal nasal cavity (0) or hangs down to open nasal cavity (1)
+      velumPivot.rotation.z = THREE.MathUtils.lerp(-0.32, 0.34, currentPose.velumOpen);
+
+      updateTongueGeometry(currentPose.tongue, currentPose.jawOpen);
+      updateLips(currentPose.lipRound, currentPose.lipClose, currentPose.lipSpread, currentPose.jawOpen);
+
+      // Pulse Makhraj Beacon
+      const beaconScale = currentPhase === 2 ? 1.0 + Math.sin(elapsed * 9) * 0.25 : 0.45;
+      makhrajBeaconGroup.scale.setScalar(beaconScale);
+      outerHalo.material.opacity = currentPhase === 2 ? 0.42 + Math.sin(elapsed * 9) * 0.15 : 0.12;
+
+      // Update Airflow Stream Particles
+      const flowIntensity = currentPhase === 2 ? 1.0 : currentPhase === 1 || currentPhase === 3 ? 0.55 : 0.15;
+      updateAirflowParticles(elapsed * playbackSpeed, activeLetter.airflowType, currentPose.velumOpen, flowIntensity);
+
+      // Smooth Camera Preset Glide
+      if (targetCamPos && targetCamLook) {
+        camera.position.lerp(targetCamPos, 0.08);
+        controls.target.lerp(targetCamLook, 0.08);
+        if (camera.position.distanceTo(targetCamPos) < 0.02) {
+          targetCamPos = null;
+          targetCamLook = null;
+        }
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    // Handle Responsive Window Resize
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // Boot Application
+    renderLetterGrid('ALL');
+    selectLetter(LETTERS_DATA[0], false);
+    setPhaseUI(2);
+    playIcon.innerHTML = '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>';
+    animate();
+  </script>
+</body>
+</html>
