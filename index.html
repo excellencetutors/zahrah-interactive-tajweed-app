@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZAHRAH INTERACTIVE TAJWEED APP</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    .arabic { font-family: 'Amiri', serif; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen">
+
+  <header class="bg-slate-900 border-b border-pink-500/20 px-4 py-4">
+    <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="text-xl font-bold text-white">ZAHRAH INTERACTIVE TAJWEED APP</h1>
+        <p class="text-xs text-pink-300">Tajweed Lessons, 28 Letters, 3D Mouth Model &amp; Voice Recordings</p>
+      </div>
+      <a href="the_arabic_letters_mouth_model.html" class="bg-pink-600 hover:bg-pink-500 text-white text-xs font-semibold px-4 py-2 rounded-lg">
+        Open 3D Mouth Model
+      </a>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto p-4 space-y-6">
+
+    <!-- ALWAYS-VISIBLE VOICE RECORDING PLAYER -->
+    <section class="bg-slate-900 border border-pink-500/30 rounded-2xl p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-bold text-pink-300 uppercase tracking-wide">Instructor Voice Recording Player</h2>
+          <p id="nowPlayingTitle" class="text-base font-bold text-white mt-0.5">Makhārij al-Ḥurūf Intro</p>
+        </div>
+        <span id="audioFileStatus" class="text-xs px-3 py-1 rounded-full bg-slate-800 text-slate-300">
+          Checking audio/makharij_intro.mp3...
+        </span>
+      </div>
+
+      <audio id="mainAudioPlayer" controls preload="metadata" class="w-full accent-pink-500"></audio>
+
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <label for="manualFileInput" class="text-slate-400">Test a specific file name in <code>audio/</code>:</label>
+        <input id="manualFileInput" type="text" value="audio/makharij_intro.mp3"
+               class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white flex-1 min-w-[200px]" />
+        <button onclick="loadCustomAudio()" class="bg-slate-800 hover:bg-slate-700 text-pink-300 font-semibold px-3 py-1.5 rounded-lg border border-slate-700">
+          Load Audio
+        </button>
+      </div>
+
+      <p id="audioHelpNote" class="text-xs text-slate-400">
+        Upload your recordings into the <code>audio/</code> folder on GitHub using matching names (for example, <code>makharij_intro.mp3</code> or <code>alif.mp3</code>).
+      </p>
+    </section>
+
+    <!-- LESSON CLIPS -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+      <h2 class="text-sm font-bold text-pink-300 uppercase tracking-wide">Core Rule Voice Clips</h2>
+      <div id="lessonButtons" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2"></div>
+    </section>
+
+    <!-- 28 LETTER CLIPS -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+      <h2 class="text-sm font-bold text-pink-300 uppercase tracking-wide">28 Arabic Letters Voice Clips</h2>
+      <div id="letterButtons" class="grid grid-cols-4 sm:grid-cols-7 gap-2"></div>
+    </section>
+
+  </main>
+
+  <script>
+    const LESSON_CLIPS = [
+      { label: "1. Makhārij Intro", file: "audio/makharij_intro.mp3" },
+      { label: "2. Ṣifāt al-Ḥurūf", file: "audio/sifat_huruf.mp3" },
+      { label: "3. Nūn Sākinah", file: "audio/noon_sakinah.mp3" },
+      { label: "4. Mīm Sākinah", file: "audio/meem_sakinah.mp3" },
+      { label: "5. Aḥkām al-Lāmāt", file: "audio/ahkam_lamat.mp3" },
+      { label: "6. Tafkhīm & Tarqīq", file: "audio/tafkheem_tarqeeq.mp3" },
+      { label: "7. Al-Madd & Ṣilah", file: "audio/madd_silah.mp3" },
+      { label: "8. Qalqalah & Waqf", file: "audio/waqf_rules.mp3" },
+      { label: "9. Rare Tajweed", file: "audio/rare_tajweed.mp3" }
+    ];
+
+    const LETTER_CLIPS = [
+      { ar: "أ", name: "Alif", file: "audio/alif.mp3" },
+      { ar: "ب", name: "Bā’", file: "audio/baa.mp3" },
+      { ar: "ت", name: "Tā’", file: "audio/taa_light.mp3" },
+      { ar: "ث", name: "Thā’", file: "audio/thaa.mp3" },
+      { ar: "ج", name: "Jīm", file: "audio/jeem.mp3" },
+      { ar: "ح", name: "Ḥā’", file: "audio/haa_minor.mp3" },
+      { ar: "خ", name: "Khā’", file: "audio/khaa.mp3" },
+      { ar: "د", name: "Dāl", file: "audio/daa_light.mp3" },
+      { ar: "ذ", name: "Dhāl", file: "audio/dhaal.mp3" },
+      { ar: "ر", name: "Rā’", file: "audio/raa.mp3" },
+      { ar: "ز", name: "Zāy", file: "audio/zaay.mp3" },
+      { ar: "س", name: "Sīn", file: "audio/seen.mp3" },
+      { ar: "ش", name: "Shīn", file: "audio/sheen.mp3" },
+      { ar: "ص", name: "Ṣād", file: "audio/saad.mp3" },
+      { ar: "ض", name: "Ḍād", file: "audio/daad.mp3" },
+      { ar: "ط", name: "Ṭā’", file: "audio/taa_heavy.mp3" },
+      { ar: "ظ", name: "Ẓā’", file: "audio/zaa_heavy.mp3" },
+      { ar: "ع", name: "‘Ayn", file: "audio/ayn.mp3" },
+      { ar: "غ", name: "Ghayn", file: "audio/ghayn.mp3" },
+      { ar: "ف", name: "Fā’", file: "audio/faa.mp3" },
+      { ar: "ق", name: "Qāf", file: "audio/qaaf.mp3" },
+      { ar: "ك", name: "Kāf", file: "audio/kaaf.mp3" },
+      { ar: "ل", name: "Lām", file: "audio/laam.mp3" },
+      { ar: "م", name: "Mīm", file: "audio/meem.mp3" },
+      { ar: "ن", name: "Nūn", file: "audio/noon.mp3" },
+      { ar: "هـ", name: "Hā’", file: "audio/haa_major.mp3" },
+      { ar: "و", name: "Wāw", file: "audio/waaw.mp3" },
+      { ar: "ي", name: "Yā’", file: "audio/yaa.mp3" }
+    ];
+
+    const player = document.getElementById("mainAudioPlayer");
+    const statusBadge = document.getElementById("audioFileStatus");
+    const titleEl = document.getElementById("nowPlayingTitle");
+    const inputEl = document.getElementById("manualFileInput");
+
+    function selectTrack(title, filePath) {
+      titleEl.textContent = title;
+      inputEl.value = filePath;
+      statusBadge.textContent = "Loading " + filePath + "...";
+      statusBadge.className = "text-xs px-3 py-1 rounded-full bg-slate-800 text-slate-300";
+      player.src = filePath;
+      player.load();
+      player.play().catch(() => {});
+    }
+
+    function loadCustomAudio() {
+      const val = inputEl.value.trim();
+      if (!val) return;
+      selectTrack(val, val);
+    }
+
+    player.addEventListener("canplay", () => {
+      statusBadge.textContent = "Audio ready to play";
+      statusBadge.className = "text-xs px-3 py-1 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-700";
+    });
+
+    player.addEventListener("error", () => {
+      statusBadge.textContent = "File not found yet in repo";
+      statusBadge.className = "text-xs px-3 py-1 rounded-full bg-amber-950 text-amber-300 border border-amber-700";
+    });
+
+    const lessonBox = document.getElementById("lessonButtons");
+    LESSON_CLIPS.forEach(item => {
+      const btn = document.createElement("button");
+      btn.className = "text-left bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-200";
+      btn.textContent = item.label;
+      btn.onclick = () => selectTrack(item.label, item.file);
+      lessonBox.appendChild(btn);
+    });
+
+    const letterBox = document.getElementById("letterButtons");
+    LETTER_CLIPS.forEach(item => {
+      const btn = document.createElement("button");
+      btn.className = "bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-xl p-2 flex flex-col items-center";
+      btn.innerHTML = `<span class="arabic text-2xl text-pink-300">${item.ar}</span><span class="text-[11px] text-slate-300">${item.name}</span>`;
+      btn.onclick = () => selectTrack(`${item.name} (${item.ar})`, item.file);
+      letterBox.appendChild(btn);
+    });
+
+    selectTrack(LESSON_CLIPS[0].label, LESSON_CLIPS[0].file);
+  </script>
+</body>
+</html>
